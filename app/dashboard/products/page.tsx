@@ -9,11 +9,19 @@ type Product = {
   id: string;
   product_name: string;
   category: string;
+  subcategory: string | null;
   purchase_date: string;
   price: number | null;
+  currency: string | null;
+  currency_other: string | null;
+  warranty_years: number | null;
   warranty_months: number;
+  warranty_days: number | null;
   warranty_expiry: string;
   store_name: string | null;
+  store_location: string | null;
+  store_address: string | null;
+  receipt_notes: string | null;
   receipt_path: string | null;
 };
 
@@ -31,6 +39,7 @@ function getWarrantyStatus(expiryDate: string) {
   today.setHours(0, 0, 0, 0);
 
   const expiry = new Date(`${expiryDate}T00:00:00`);
+
   const daysLeft = Math.ceil(
     (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
   );
@@ -38,7 +47,8 @@ function getWarrantyStatus(expiryDate: string) {
   if (daysLeft < 0) {
     return {
       label: "Expired",
-      color: "bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300",
+      color:
+        "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300",
     };
   }
 
@@ -46,14 +56,14 @@ function getWarrantyStatus(expiryDate: string) {
     return {
       label: "Expiring Soon",
       color:
-        "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300",
+        "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
     };
   }
 
   return {
     label: "Active",
     color:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300",
+      "bg-[#E5EFE4] text-[#496B50] dark:bg-[#35483A] dark:text-[#B8D5BA]",
   };
 }
 
@@ -89,8 +99,77 @@ function getCategoryIcon(category: string) {
   return icons[category] || "📦";
 }
 
+function formatPrice(product: Product) {
+  if (product.price === null) return "Not provided";
+
+  const currency = product.currency || "PKR";
+
+  const symbols: Record<string, string> = {
+    PKR: "Rs.",
+    USD: "$",
+    EUR: "€",
+    GBP: "£",
+    INR: "₹",
+    AED: "د.إ",
+    SAR: "﷼",
+    CAD: "C$",
+    AUD: "A$",
+  };
+
+  const amount = product.price.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
+  if (currency === "Other") {
+    return `${product.currency_other || "Other"} ${amount}`;
+  }
+
+  return `${symbols[currency] || currency} ${amount}`;
+}
+
+function formatDate(date: string) {
+  if (!date) return "Not provided";
+
+  const parsed = new Date(`${date}T00:00:00`);
+
+  if (Number.isNaN(parsed.getTime())) return date;
+
+  return parsed.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 const inputClass =
-  "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-all duration-300 focus:-translate-y-0.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-950";
+  "mt-2 w-full rounded-xl border border-[#D5DED4] bg-white px-4 py-3 text-[#26352D] outline-none transition focus:border-[#789681] focus:ring-2 focus:ring-[#E5EDE4] dark:border-[#506052] dark:bg-[#202C24] dark:text-[#E8EEE8] dark:placeholder:text-[#A0ADA1] dark:focus:border-[#91AE96] dark:focus:ring-[#435348]";
+
+const labelClass =
+  "text-sm font-semibold text-[#34463A] dark:text-[#DCE6DC]";
+
+const cardClass =
+  "rounded-3xl border border-[#E2E8DE] bg-white shadow-sm dark:border-[#435348] dark:bg-[#2D3931]";
+
+function DetailRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+}) {
+  return (
+    <div className="flex flex-col gap-1 border-b border-[#E8EDE5] py-3 last:border-0 dark:border-[#435348] sm:flex-row sm:items-start sm:justify-between sm:gap-5">
+      <span className="shrink-0 text-sm text-[#68766B] dark:text-[#B5C1B6]">
+        {label}
+      </span>
+
+      <span className="break-words text-sm font-semibold text-[#34463A] dark:text-[#E8EEE8] sm:max-w-[65%] sm:text-right">
+        {value || "Not provided"}
+      </span>
+    </div>
+  );
+}
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -98,6 +177,9 @@ export default function ProductsPage() {
   const [error, setError] = useState("");
 
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [expandedProductId, setExpandedProductId] = useState<string | null>(
+    null
+  );
 
   const [form, setForm] = useState<ProductForm>({
     product_name: "",
@@ -151,10 +233,19 @@ export default function ProductsPage() {
   const filteredProducts = products.filter((product) => {
     const query = searchQuery.trim().toLowerCase();
 
-    const matchesSearch =
-      product.product_name.toLowerCase().includes(query) ||
-      product.category.toLowerCase().includes(query) ||
-      (product.store_name ?? "").toLowerCase().includes(query);
+    const searchableText = [
+      product.product_name,
+      product.category,
+      product.subcategory,
+      product.store_name,
+      product.store_location,
+      product.store_address,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    const matchesSearch = searchableText.includes(query);
 
     const matchesCategory =
       categoryFilter === "All" || product.category === categoryFilter;
@@ -336,7 +427,9 @@ export default function ProductsPage() {
 
     setProducts((currentProducts) =>
       currentProducts.map((product) =>
-        product.id === editingProduct.id ? (data as Product) : product
+        product.id === editingProduct.id
+          ? ({ ...product, ...(data as Product) })
+          : product
       )
     );
 
@@ -413,6 +506,10 @@ export default function ProductsPage() {
       setEditReceiptFile(null);
     }
 
+    if (expandedProductId === product.id) {
+      setExpandedProductId(null);
+    }
+
     if (product.receipt_path) {
       const { error: receiptError } = await supabase.storage
         .from("Receipts")
@@ -433,47 +530,28 @@ export default function ProductsPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 px-4 py-8 dark:from-slate-950 dark:via-slate-900 dark:to-blue-950 sm:px-6 sm:py-12">
-
-      {/* Animated Background */}
-      <div className="animate-login-bg pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
-
-      <div className="animate-login-bg pointer-events-none absolute -right-32 top-1/3 h-96 w-96 rounded-full bg-purple-500/15 blur-3xl" />
-
-      <div className="animate-login-bg pointer-events-none absolute -bottom-32 left-1/3 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
-
-      {/* Background Grid */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.035] dark:opacity-[0.06]"
-        style={{
-          backgroundImage:
-            "linear-gradient(#64748b 1px, transparent 1px), linear-gradient(90deg, #64748b 1px, transparent 1px)",
-          backgroundSize: "35px 35px",
-        }}
-      />
-
-      <div className="relative z-10 mx-auto max-w-6xl">
+    <main className="min-w-0 px-1 py-3 sm:px-2 sm:py-5">
+      <div className="mx-auto max-w-6xl">
 
         {/* Header */}
-        <div className="animate-login-card flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-white/70 bg-white/75 p-6 shadow-xl shadow-blue-900/5 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/75 sm:p-8">
-
+        <div className={`${cardClass} flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8`}>
           <div>
             <Link
               href="/dashboard"
-              className="text-sm font-semibold text-blue-700 transition hover:text-indigo-600 hover:underline dark:text-blue-400"
+              className="text-sm font-semibold text-[#607D68] transition hover:text-[#496B50] hover:underline dark:text-[#A8C5AC] dark:hover:text-white"
             >
               ← Back to Dashboard
             </Link>
 
-            <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+            <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#789681] dark:text-[#A8C5AC]">
               Your Collection
             </p>
 
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#26352D] dark:text-[#E8EEE8] sm:text-4xl">
               My Products
             </h1>
 
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-300">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#68766B] dark:text-[#B5C1B6]">
               Manage your saved products, track warranties and keep your
               purchase receipts organized.
             </p>
@@ -481,7 +559,7 @@ export default function ProductsPage() {
 
           <Link
             href="/dashboard/add-product"
-            className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+            className="rounded-xl bg-[#607D68] px-6 py-3.5 font-bold text-white shadow-lg shadow-[#607D68]/20 transition hover:-translate-y-1 hover:bg-[#506D58] dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
           >
             + Add Product
           </Link>
@@ -489,55 +567,50 @@ export default function ProductsPage() {
 
         {/* Messages */}
         {successMessage && (
-          <p className="animate-login-card mt-6 rounded-xl border border-green-200 bg-green-50/90 p-4 text-sm text-green-700 dark:border-green-900 dark:bg-green-950/70 dark:text-green-300">
+          <p className="mt-6 rounded-xl border border-[#C9DDC8] bg-[#F0F6ED] p-4 text-sm text-[#496B50] dark:border-[#506D55] dark:bg-[#35483A] dark:text-[#C5DFC6]">
             {successMessage}
           </p>
         )}
 
         {actionError && (
-          <p className="animate-login-card mt-6 rounded-xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/70 dark:text-red-300">
+          <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
             {actionError}
           </p>
         )}
 
         {/* Search and Filters */}
         {!loading && !error && products.length > 0 && (
-          <div className="animate-login-card mt-8 rounded-3xl border border-white/70 bg-white/75 p-5 shadow-xl shadow-blue-900/5 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/75 sm:p-6">
-
+          <div className={`${cardClass} mt-8 p-5 sm:p-6`}>
             <div className="mb-5">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-[#26352D] dark:text-[#E8EEE8]">
                 Find Your Products
               </h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+
+              <p className="mt-1 text-sm text-[#68766B] dark:text-[#B5C1B6]">
                 Search and filter your saved products.
               </p>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Search Products
-                </label>
+                <label className={labelClass}>Search Products</label>
 
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search product or store..."
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-950"
+                  placeholder="Search product, store or address..."
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Category
-                </label>
+                <label className={labelClass}>Category</label>
 
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:[color-scheme:dark]"
+                  className={`${inputClass} dark:[color-scheme:dark]`}
                 >
                   {categories.map((category) => (
                     <option key={category} value={category}>
@@ -548,14 +621,12 @@ export default function ProductsPage() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Warranty Status
-                </label>
+                <label className={labelClass}>Warranty Status</label>
 
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:[color-scheme:dark]"
+                  className={`${inputClass} dark:[color-scheme:dark]`}
                 >
                   <option value="All">All Statuses</option>
                   <option value="Active">Active</option>
@@ -565,10 +636,10 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8DE] pt-4 dark:border-[#435348]">
+              <p className="text-sm text-[#68766B] dark:text-[#B5C1B6]">
                 Showing{" "}
-                <strong className="text-slate-900 dark:text-white">
+                <strong className="text-[#26352D] dark:text-[#E8EEE8]">
                   {filteredProducts.length}
                 </strong>{" "}
                 of {products.length} products
@@ -581,7 +652,7 @@ export default function ProductsPage() {
                   setCategoryFilter("All");
                   setStatusFilter("All");
                 }}
-                className="text-sm font-bold text-blue-700 transition hover:text-indigo-600 hover:underline dark:text-blue-400"
+                className="text-sm font-bold text-[#607D68] hover:underline dark:text-[#A8C5AC]"
               >
                 Clear Filters
               </button>
@@ -591,59 +662,58 @@ export default function ProductsPage() {
 
         {/* Loading */}
         {loading ? (
-          <div className="mt-10 rounded-3xl border border-white/70 bg-white/75 p-12 text-center shadow-lg backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/75">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-700 dark:border-slate-700 dark:border-t-blue-400" />
-            <p className="mt-4 text-sm font-medium text-slate-500 dark:text-slate-300">
+          <div className={`${cardClass} mt-10 p-12 text-center`}>
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#DCE7D8] border-t-[#607D68] dark:border-[#435348] dark:border-t-[#A8C5AC]" />
+
+            <p className="mt-4 text-sm font-medium text-[#68766B] dark:text-[#B5C1B6]">
               Loading your products...
             </p>
           </div>
         ) : error ? (
-          <div className="mt-10 rounded-2xl border border-red-200 bg-red-50/90 p-6 text-red-600 dark:border-red-900 dark:bg-red-950/70 dark:text-red-300">
+          <div className="mt-10 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
             {error}
           </div>
         ) : products.length === 0 ? (
-          <div className="animate-login-card mt-10 rounded-3xl border border-white/70 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/80">
-
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-100 text-4xl dark:bg-blue-950">
+          <div className={`${cardClass} mt-10 p-10 text-center`}>
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[#E9EFE6] text-4xl dark:bg-[#35443A]">
               📦
             </div>
 
-            <h2 className="mt-6 text-2xl font-bold text-slate-900 dark:text-white">
+            <h2 className="mt-6 text-2xl font-bold text-[#26352D] dark:text-[#E8EEE8]">
               No Products Yet
             </h2>
 
-            <p className="mt-3 text-sm text-slate-500 dark:text-slate-300">
+            <p className="mt-3 text-sm text-[#68766B] dark:text-[#B5C1B6]">
               Add your first product to start tracking its warranty.
             </p>
 
             <Link
               href="/dashboard/add-product"
-              className="mt-6 inline-block rounded-xl bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-3 font-bold text-white shadow-lg transition hover:-translate-y-1"
+              className="mt-6 inline-block rounded-xl bg-[#607D68] px-6 py-3 font-bold text-white transition hover:bg-[#506D58] dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
             >
               + Add Your First Product
             </Link>
           </div>
         ) : (
           <>
-
             {/* Edit Product Form */}
             {editingProduct && (
               <form
                 onSubmit={handleUpdate}
-                className="animate-login-card mt-8 rounded-3xl border border-white/70 bg-white/90 p-6 shadow-xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/90 sm:p-8"
+                className={`${cardClass} mt-8 p-6 sm:p-8`}
               >
-                <div className="mb-6 border-b border-slate-200 pb-5 dark:border-slate-700">
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+                <div className="mb-6 border-b border-[#E2E8DE] pb-5 dark:border-[#435348]">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#789681] dark:text-[#A8C5AC]">
                     Product Management
                   </p>
 
-                  <h2 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
+                  <h2 className="mt-2 text-2xl font-extrabold text-[#26352D] dark:text-[#E8EEE8]">
                     Edit Product
                   </h2>
                 </div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Product Name
                     <input
                       type="text"
@@ -656,7 +726,7 @@ export default function ProductsPage() {
                     />
                   </label>
 
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Category
                     <input
                       type="text"
@@ -669,7 +739,7 @@ export default function ProductsPage() {
                     />
                   </label>
 
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Purchase Date
                     <input
                       type="date"
@@ -682,7 +752,7 @@ export default function ProductsPage() {
                     />
                   </label>
 
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Price
                     <input
                       type="number"
@@ -697,7 +767,7 @@ export default function ProductsPage() {
                     />
                   </label>
 
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Warranty (Months)
                     <input
                       type="number"
@@ -711,7 +781,7 @@ export default function ProductsPage() {
                     />
                   </label>
 
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Store Name
                     <input
                       type="text"
@@ -726,7 +796,7 @@ export default function ProductsPage() {
                 </div>
 
                 <div className="mt-6">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <label className={labelClass}>
                     Replace Receipt (Optional)
                     <input
                       type="file"
@@ -734,22 +804,22 @@ export default function ProductsPage() {
                       onChange={(e) =>
                         setEditReceiptFile(e.target.files?.[0] ?? null)
                       }
-                      className={`${inputClass} file:mr-4 file:rounded-lg file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-semibold file:text-blue-700 dark:file:bg-blue-950 dark:file:text-blue-300`}
+                      className={`${inputClass} file:mr-4 file:rounded-lg file:border-0 file:bg-[#E9EFE6] file:px-3 file:py-2 file:font-semibold file:text-[#496B50] dark:file:bg-[#435348] dark:file:text-[#C5DFC6]`}
                     />
                   </label>
 
-                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-2 text-xs text-[#68766B] dark:text-[#B5C1B6]">
                     PDF, JPG, JPEG or PNG. Maximum size: 10MB.
                   </p>
 
                   {editReceiptFile && (
-                    <p className="mt-2 text-sm text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-2 text-sm text-[#496B50] dark:text-[#B8D5BA]">
                       Selected: {editReceiptFile.name}
                     </p>
                   )}
 
                   {editingProduct.receipt_path && !editReceiptFile && (
-                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                    <p className="mt-2 text-sm text-[#68766B] dark:text-[#B5C1B6]">
                       Current receipt is saved. Select a new file only if you
                       want to replace it.
                     </p>
@@ -760,7 +830,7 @@ export default function ProductsPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-xl bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-3 font-bold text-white shadow-lg transition hover:-translate-y-0.5 disabled:opacity-60"
+                    className="rounded-xl bg-[#607D68] px-6 py-3 font-bold text-white transition hover:bg-[#506D58] disabled:opacity-60 dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
                   >
                     {saving ? "Saving..." : "Save Changes"}
                   </button>
@@ -769,7 +839,7 @@ export default function ProductsPage() {
                     type="button"
                     onClick={cancelEditing}
                     disabled={saving}
-                    className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="rounded-xl border border-[#D5DED4] bg-white px-6 py-3 font-semibold text-[#607D68] transition hover:bg-[#F0F5ED] disabled:opacity-60 dark:border-[#506052] dark:bg-[#35443A] dark:text-[#C5D5C5] dark:hover:bg-[#435348]"
                   >
                     Cancel
                   </button>
@@ -779,14 +849,14 @@ export default function ProductsPage() {
 
             {/* No Filter Results */}
             {filteredProducts.length === 0 ? (
-              <div className="mt-8 rounded-3xl border border-white/70 bg-white/80 p-10 text-center shadow-lg backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/80">
+              <div className={`${cardClass} mt-8 p-10 text-center`}>
                 <div className="text-4xl">🔎</div>
 
-                <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
+                <h2 className="mt-4 text-xl font-bold text-[#26352D] dark:text-[#E8EEE8]">
                   No Matching Products
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-sm text-[#68766B] dark:text-[#B5C1B6]">
                   Try changing your search or filters.
                 </p>
 
@@ -797,7 +867,7 @@ export default function ProductsPage() {
                     setCategoryFilter("All");
                     setStatusFilter("All");
                   }}
-                  className="mt-5 font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                  className="mt-5 font-semibold text-[#607D68] hover:underline dark:text-[#A8C5AC]"
                 >
                   Clear Filters
                 </button>
@@ -806,27 +876,30 @@ export default function ProductsPage() {
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredProducts.map((product) => {
                   const status = getWarrantyStatus(product.warranty_expiry);
+                  const isExpanded = expandedProductId === product.id;
 
                   return (
                     <div
                       key={product.id}
-                      className="group animate-login-card rounded-3xl border border-white/70 bg-white/85 p-6 shadow-lg shadow-blue-900/5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:border-blue-200 hover:shadow-2xl hover:shadow-blue-900/10 dark:border-slate-700 dark:bg-slate-900/85 dark:hover:border-blue-800"
+                      className={`${cardClass} group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lg`}
                     >
-
                       {/* Card Header */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-100 text-2xl transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E9EFE6] text-2xl transition-transform group-hover:scale-110 dark:bg-[#35443A]">
                             {getCategoryIcon(product.category)}
                           </div>
 
                           <div className="min-w-0">
-                            <h2 className="break-words text-lg font-bold text-slate-900 dark:text-white">
+                            <h2 className="break-words text-lg font-bold text-[#26352D] dark:text-[#E8EEE8]">
                               {product.product_name}
                             </h2>
 
-                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            <p className="mt-1 text-xs text-[#68766B] dark:text-[#B5C1B6]">
                               {product.category}
+                              {product.subcategory
+                                ? ` · ${product.subcategory}`
+                                : ""}
                             </p>
                           </div>
                         </div>
@@ -838,56 +911,189 @@ export default function ProductsPage() {
                         </span>
                       </div>
 
-                      {/* Product Details */}
-                      <div className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm dark:border-slate-700">
-
+                      {/* Main Product Details */}
+                      <div className="mt-6 space-y-3 border-t border-[#E2E8DE] pt-5 text-sm dark:border-[#435348]">
                         <div className="flex justify-between gap-3">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[#68766B] dark:text-[#B5C1B6]">
                             Purchase Date
                           </span>
-                          <span className="text-right font-semibold text-slate-800 dark:text-slate-200">
-                            {product.purchase_date}
+
+                          <span className="text-right font-semibold text-[#34463A] dark:text-[#E8EEE8]">
+                            {formatDate(product.purchase_date)}
                           </span>
                         </div>
 
                         <div className="flex justify-between gap-3">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[#68766B] dark:text-[#B5C1B6]">
                             Warranty
                           </span>
-                          <span className="text-right font-semibold text-slate-800 dark:text-slate-200">
+
+                          <span className="text-right font-semibold text-[#34463A] dark:text-[#E8EEE8]">
                             {product.warranty_months} months
                           </span>
                         </div>
 
                         <div className="flex justify-between gap-3">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[#68766B] dark:text-[#B5C1B6]">
                             Expiry Date
                           </span>
-                          <span className="text-right font-semibold text-slate-800 dark:text-slate-200">
-                            {product.warranty_expiry}
+
+                          <span className="text-right font-semibold text-[#34463A] dark:text-[#E8EEE8]">
+                            {formatDate(product.warranty_expiry)}
                           </span>
                         </div>
 
                         <div className="flex justify-between gap-3">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[#68766B] dark:text-[#B5C1B6]">
                             Price
                           </span>
-                          <span className="text-right font-semibold text-slate-800 dark:text-slate-200">
-                            {product.price === null
-                              ? "Not provided"
-                              : product.price.toLocaleString()}
+
+                          <span className="text-right font-bold text-[#496B50] dark:text-[#B8D5BA]">
+                            {formatPrice(product)}
                           </span>
                         </div>
 
                         <div className="flex justify-between gap-3">
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[#68766B] dark:text-[#B5C1B6]">
                             Store
                           </span>
-                          <span className="max-w-[55%] break-words text-right font-semibold text-slate-800 dark:text-slate-200">
+
+                          <span className="max-w-[55%] break-words text-right font-semibold text-[#34463A] dark:text-[#E8EEE8]">
                             {product.store_name || "Not provided"}
                           </span>
                         </div>
+
+                        {product.store_location && (
+                          <div className="flex justify-between gap-3">
+                            <span className="text-[#68766B] dark:text-[#B5C1B6]">
+                              Location
+                            </span>
+
+                            <span className="max-w-[55%] break-words text-right font-semibold text-[#34463A] dark:text-[#E8EEE8]">
+                              {product.store_location}
+                            </span>
+                          </div>
+                        )}
                       </div>
+
+                      {/* Complete Details Toggle */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedProductId(
+                            isExpanded ? null : product.id
+                          )
+                        }
+                        aria-expanded={isExpanded}
+                        className="mt-5 w-full rounded-xl border border-[#C9D9C6] bg-[#F3F6F0] px-4 py-3 text-sm font-bold text-[#496B50] transition hover:bg-[#E9EFE6] dark:border-[#506052] dark:bg-[#35443A] dark:text-[#C5DFC6] dark:hover:bg-[#435348]"
+                      >
+                        {isExpanded ? "Hide Details ↑" : "View Complete Details ↓"}
+                      </button>
+
+                      {/* Expanded Complete Details */}
+                      {isExpanded && (
+                        <div className="mt-5 rounded-2xl border border-[#E2E8DE] bg-[#FAFBF8] p-4 dark:border-[#435348] dark:bg-[#253129]">
+                          <h3 className="mb-3 text-sm font-extrabold text-[#34463A] dark:text-[#E8EEE8]">
+                            Complete Product Information
+                          </h3>
+
+                          <DetailRow
+                            label="Product Name"
+                            value={product.product_name}
+                          />
+
+                          <DetailRow
+                            label="Category"
+                            value={product.category}
+                          />
+
+                          <DetailRow
+                            label="Subcategory"
+                            value={product.subcategory}
+                          />
+
+                          <DetailRow
+                            label="Purchase Date"
+                            value={formatDate(product.purchase_date)}
+                          />
+
+                          <DetailRow
+                            label="Purchase Price"
+                            value={formatPrice(product)}
+                          />
+
+                          <DetailRow
+                            label="Currency"
+                            value={
+                              product.currency === "Other"
+                                ? product.currency_other || "Other"
+                                : product.currency || "PKR"
+                            }
+                          />
+
+                          <DetailRow
+                            label="Warranty Years"
+                            value={
+                              product.warranty_years === null
+                                ? "Not provided"
+                                : `${product.warranty_years} years`
+                            }
+                          />
+
+                          <DetailRow
+                            label="Warranty Total Months"
+                            value={`${product.warranty_months} months`}
+                          />
+
+                          <DetailRow
+                            label="Additional Warranty Days"
+                            value={
+                              product.warranty_days === null
+                                ? "Not provided"
+                                : `${product.warranty_days} days`
+                            }
+                          />
+
+                          <DetailRow
+                            label="Warranty Expiry"
+                            value={formatDate(product.warranty_expiry)}
+                          />
+
+                          <DetailRow
+                            label="Warranty Status"
+                            value={status.label}
+                          />
+
+                          <DetailRow
+                            label="Store Name"
+                            value={product.store_name}
+                          />
+
+                          <DetailRow
+                            label="Store Location"
+                            value={product.store_location}
+                          />
+
+                          <DetailRow
+                            label="Complete Store Address"
+                            value={product.store_address}
+                          />
+
+                          <DetailRow
+                            label="Receipt Notes"
+                            value={product.receipt_notes}
+                          />
+
+                          <DetailRow
+                            label="Receipt"
+                            value={
+                              product.receipt_path
+                                ? "Receipt uploaded"
+                                : "No receipt uploaded"
+                            }
+                          />
+                        </div>
+                      )}
 
                       {/* Receipt */}
                       {product.receipt_path ? (
@@ -895,24 +1101,24 @@ export default function ProductsPage() {
                           type="button"
                           onClick={() => handleViewReceipt(product)}
                           disabled={receiptLoadingId === product.id}
-                          className="mt-6 w-full rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm font-bold text-purple-700 transition-all duration-300 hover:-translate-y-0.5 hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-purple-900 dark:bg-purple-950/60 dark:text-purple-300 dark:hover:bg-purple-900"
+                          className="mt-4 w-full rounded-xl border border-[#C9D9C6] bg-[#F3F6F0] px-4 py-3 text-sm font-bold text-[#496B50] transition hover:bg-[#E9EFE6] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#506052] dark:bg-[#35443A] dark:text-[#C5DFC6] dark:hover:bg-[#435348]"
                         >
                           {receiptLoadingId === product.id
                             ? "Opening Receipt..."
-                            : "View Receipt"}
+                            : "View Purchase Receipt"}
                         </button>
                       ) : (
-                        <p className="mt-6 rounded-xl bg-slate-100 px-4 py-3 text-center text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        <p className="mt-4 rounded-xl bg-[#F0F2ED] px-4 py-3 text-center text-xs text-[#68766B] dark:bg-[#35443A] dark:text-[#B5C1B6]">
                           No receipt uploaded
                         </p>
                       )}
 
                       {/* Actions */}
-                      <div className="mt-5 flex gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+                      <div className="mt-5 flex gap-3 border-t border-[#E2E8DE] pt-5 dark:border-[#435348]">
                         <button
                           type="button"
                           onClick={() => startEditing(product)}
-                          className="flex-1 rounded-xl bg-blue-100 px-4 py-3 text-sm font-bold text-blue-700 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+                          className="flex-1 rounded-xl bg-[#E9EFE6] px-4 py-3 text-sm font-bold text-[#496B50] transition hover:bg-[#DCE8D9] dark:bg-[#435348] dark:text-[#C5DFC6] dark:hover:bg-[#506052]"
                         >
                           Edit
                         </button>
@@ -921,7 +1127,7 @@ export default function ProductsPage() {
                           type="button"
                           onClick={() => handleDelete(product)}
                           disabled={deletingId === product.id}
-                          className="flex-1 rounded-xl bg-red-100 px-4 py-3 text-sm font-bold text-red-700 transition-all duration-300 hover:-translate-y-0.5 hover:bg-red-200 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
+                          className="flex-1 rounded-xl bg-red-100 px-4 py-3 text-sm font-bold text-red-700 transition hover:bg-red-200 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900"
                         >
                           {deletingId === product.id ? "Deleting..." : "Delete"}
                         </button>

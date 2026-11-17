@@ -2,7 +2,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase";
 
@@ -13,11 +12,66 @@ type Counts = {
   expired: number;
 };
 
-export default function DashboardPage() {
-  const router = useRouter();
+function StatIcon({ type }: { type: string }) {
+  const props = {
+    width: 24,
+    height: 24,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
 
+  switch (type) {
+    case "products":
+      return (
+        <svg {...props}>
+          <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+          <path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9" />
+        </svg>
+      );
+
+    case "active":
+      return (
+        <svg {...props}>
+          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
+
+    case "expiring":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+
+    case "expired":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m15 9-6 6m0-6 6 6" />
+        </svg>
+      );
+
+    case "report":
+      return (
+        <svg {...props}>
+          <path d="M3 3v18h18" />
+          <path d="m19 9-5 5-4-4-5 5" />
+        </svg>
+      );
+
+    default:
+      return null;
+  }
+}
+
+export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
-  const [logoutLoading, setLogoutLoading] = useState(false);
   const [error, setError] = useState("");
   const [counts, setCounts] = useState<Counts>({
     total: 0,
@@ -72,23 +126,6 @@ export default function DashboardPage() {
     loadDashboard();
   }, []);
 
-  async function handleLogout() {
-    setLogoutLoading(true);
-    setError("");
-
-    const supabase = createClient();
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      setError(error.message);
-      setLogoutLoading(false);
-      return;
-    }
-
-    router.replace("/login");
-    router.refresh();
-  }
-
   const percentage = (value: number) =>
     counts.total > 0 ? Math.round((value / counts.total) * 100) : 0;
 
@@ -96,30 +133,42 @@ export default function DashboardPage() {
     {
       label: "Total Products",
       value: counts.total,
-      icon: "📦",
-      color: "blue",
+      icon: "products",
       description: "Products in your pocket",
+      iconClass:
+        "bg-[#E9EFE6] text-[#607D68] dark:bg-[#435348] dark:text-[#B8CFB9]",
+      barClass: "bg-[#789681]",
+      trackClass: "bg-[#E9EFE6] dark:bg-[#435348]",
     },
     {
       label: "Active Warranties",
       value: counts.active,
-      icon: "🛡️",
-      color: "green",
+      icon: "active",
       description: "Currently protected",
+      iconClass:
+        "bg-[#E4EFE4] text-[#527B59] dark:bg-[#354F3B] dark:text-[#A8C5AC]",
+      barClass: "bg-[#6F9A75]",
+      trackClass: "bg-[#E4EFE4] dark:bg-[#435348]",
     },
     {
       label: "Expiring Soon",
       value: counts.expiring,
-      icon: "⏰",
-      color: "amber",
+      icon: "expiring",
       description: "Within the next 30 days",
+      iconClass:
+        "bg-[#F7EEDB] text-[#A47A35] dark:bg-[#51452F] dark:text-[#E7C88D]",
+      barClass: "bg-[#C49A50]",
+      trackClass: "bg-[#F7EEDB] dark:bg-[#51452F]",
     },
     {
       label: "Expired Warranties",
       value: counts.expired,
-      icon: "⚠️",
-      color: "red",
+      icon: "expired",
       description: "Coverage has ended",
+      iconClass:
+        "bg-[#F6E7E4] text-[#B45D52] dark:bg-[#503735] dark:text-[#E6A49B]",
+      barClass: "bg-[#C7796E]",
+      trackClass: "bg-[#F6E7E4] dark:bg-[#503735]",
     },
   ];
 
@@ -127,387 +176,326 @@ export default function DashboardPage() {
     {
       label: "Active Warranties",
       value: counts.active,
-      color: "bg-emerald-500",
-      textColor: "text-emerald-500",
+      color: "bg-[#6F9A75]",
+      textColor: "text-[#607D68] dark:text-[#A8C5AC]",
     },
     {
       label: "Expiring Soon",
       value: counts.expiring,
-      color: "bg-amber-500",
-      textColor: "text-amber-500",
+      color: "bg-[#C49A50]",
+      textColor: "text-[#A47A35] dark:text-[#E7C88D]",
     },
     {
       label: "Expired Warranties",
       value: counts.expired,
-      color: "bg-red-500",
-      textColor: "text-red-500",
+      color: "bg-[#C7796E]",
+      textColor: "text-[#B45D52] dark:text-[#E6A49B]",
     },
   ];
 
   return (
-    <main className="min-h-screen min-w-0 overflow-x-hidden bg-[#f5f7ff] text-slate-900 dark:bg-[#060b18] dark:text-white">
-      {/* TOP NAVIGATION */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1223]/90">
-        <div className="mx-auto flex w-full max-w-[1500px] items-center justify-between gap-3 px-3 py-3 sm:px-5 sm:py-4 md:px-8">
-          <Link href="/" className="shrink-0 text-xl font-extrabold tracking-tight sm:text-2xl">
-            <span className="bg-gradient-to-r from-blue-500 to-violet-500 bg-clip-text text-transparent">
-              ProofPocket
-            </span>
-            <span className="text-blue-500">.</span>
-          </Link>
+    <section className="min-w-0">
 
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <span className="hidden rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 sm:inline-flex">
-              ● Account Active
+      {/* WELCOME BANNER */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#526F59] via-[#607D68] to-[#789681] p-5 text-white shadow-xl shadow-[#344B38]/15 sm:rounded-3xl sm:p-7 md:p-9 dark:from-[#354B3B] dark:via-[#435D49] dark:to-[#607D68]">
+
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 right-1/3 h-64 w-64 rounded-full bg-[#DCE9D8]/15 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center sm:gap-7">
+          <div className="min-w-0">
+
+            <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[#F0F5ED] sm:text-xs">
+              YOUR PERSONAL WORKSPACE
             </span>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={logoutLoading}
-              className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 sm:px-4 sm:py-2.5 sm:text-sm"
-            >
-              {logoutLoading ? "Logging out..." : "Logout ↗"}
-            </button>
+            <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:mt-5 sm:text-3xl md:text-4xl">
+              Welcome to Your Dashboard
+            </h1>
+
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#E4ECE2] sm:leading-7 md:text-base">
+              Everything about your purchases, receipts and warranties,
+              all organized in one place.
+            </p>
           </div>
-        </div>
-      </header>
 
-      <div className="mx-auto grid w-full max-w-[1500px] min-w-0 grid-cols-1 gap-5 px-3 py-4 sm:gap-7 sm:px-5 sm:py-6 md:px-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
-        {/* SIDEBAR */}
-        <aside className="h-fit min-w-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm dark:border-white/10 dark:bg-[#10182b] sm:rounded-3xl sm:p-4 lg:sticky lg:top-24">
-          <p className="hidden px-3 pb-3 pt-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 lg:block">
-            Workspace
+          <Link
+            href="/dashboard/add-product"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F5F5EF] px-5 py-3.5 text-sm font-extrabold text-[#405B47] shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-white sm:w-fit"
+          >
+            <span className="text-xl">＋</span>
+            Add Product
+          </Link>
+        </div>
+
+        <div className="relative mt-6 flex flex-wrap gap-x-5 gap-y-3 border-t border-white/20 pt-5 text-xs text-[#E4ECE2] sm:mt-8 sm:gap-6 sm:text-sm">
+          <span>Digital Receipt Vault</span>
+          <span>Warranty Tracking</span>
+          <span>Expiry Monitoring</span>
+        </div>
+      </div>
+
+      {/* ERROR MESSAGE */}
+      {error && (
+        <div
+          role="alert"
+          className="mt-5 break-words rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* STATISTICS HEADING */}
+      <div className="mt-7 flex flex-wrap items-end justify-between gap-2 sm:mt-8">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#789681] dark:text-[#A8C5AC]">
+            Overview
           </p>
 
-          <nav className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 lg:grid-cols-1 lg:gap-2">
+          <h2 className="mt-1 text-xl font-extrabold text-[#26352D] dark:text-[#E8EEE8]">
+            Your Statistics
+          </h2>
+        </div>
+
+        <span className="text-[11px] text-[#89958B] dark:text-[#A0ADA1] sm:text-xs">
+          Live account data
+        </span>
+      </div>
+
+      {/* STATISTICS CARDS */}
+      <div className="mt-5 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+
+        {statCards.map((stat) => (
+          <div
+            key={stat.label}
+            className="group min-w-0 rounded-2xl border border-[#E2E8DE] bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#344B38]/5 sm:p-5 dark:border-[#435348] dark:bg-[#2D3931] dark:hover:shadow-black/20"
+          >
+            <div className="flex items-center justify-between gap-2">
+
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl ${stat.iconClass}`}
+              >
+                <StatIcon type={stat.icon} />
+              </div>
+
+              <span className="text-[10px] font-semibold text-[#89958B] sm:text-xs dark:text-[#A0ADA1]">
+                {loading ? "..." : "LIVE"}
+              </span>
+            </div>
+
+            <p className="mt-4 break-words text-xs font-medium text-[#68766B] sm:mt-5 sm:text-sm dark:text-[#C0CCC1]">
+              {stat.label}
+            </p>
+
+            <h3 className="mt-1 text-3xl font-extrabold tracking-tight text-[#26352D] dark:text-[#E8EEE8]">
+              {loading ? "—" : stat.value}
+            </h3>
+
+            <p className="mt-1 min-h-8 text-[11px] leading-5 text-[#89958B] sm:text-xs dark:text-[#A0ADA1]">
+              {stat.description}
+            </p>
+
+            <div className={`mt-3 h-1.5 overflow-hidden rounded-full ${stat.trackClass}`}>
+              <div
+                className={`h-full rounded-full transition-all duration-1000 ${stat.barClass}`}
+                style={{
+                  width: loading ? "0%" : `${percentage(stat.value)}%`,
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* LOWER DASHBOARD PANELS */}
+      <div className="mt-6 grid min-w-0 gap-5 sm:mt-8 sm:gap-6 xl:grid-cols-2">
+
+        {/* WARRANTY HEALTH */}
+        <div className="min-w-0 rounded-2xl border border-[#E2E8DE] bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6 md:p-7 dark:border-[#435348] dark:bg-[#2D3931]">
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#789681] sm:text-xs dark:text-[#A8C5AC]">
+                Protection Report
+              </p>
+
+              <h2 className="mt-2 text-lg font-extrabold text-[#26352D] sm:text-xl dark:text-[#E8EEE8]">
+                Warranty Health
+              </h2>
+            </div>
+
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9EFE6] text-[#607D68] dark:bg-[#435348] dark:text-[#B8CFB9]">
+              <StatIcon type="report" />
+            </div>
+          </div>
+
+          <div className="mt-6 sm:mt-7">
+
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-3xl font-extrabold text-[#26352D] sm:text-4xl dark:text-[#E8EEE8]">
+                  {loading ? "—" : `${percentage(counts.active)}%`}
+                </p>
+
+                <p className="mt-1 text-xs text-[#68766B] sm:text-sm dark:text-[#B5C1B6]">
+                  Active warranty share
+                </p>
+              </div>
+
+              <span className="text-[11px] text-[#89958B] sm:text-xs dark:text-[#A0ADA1]">
+                {loading ? "—" : counts.total} total products
+              </span>
+            </div>
+
+            <div className="mt-5 h-3 overflow-hidden rounded-full bg-[#E9EFE6] dark:bg-[#435348]">
+              <div className="flex h-full">
+                <div
+                  className="bg-[#6F9A75] transition-all duration-1000"
+                  style={{
+                    width: loading ? "0%" : `${percentage(counts.active)}%`,
+                  }}
+                />
+
+                <div
+                  className="bg-[#C49A50] transition-all duration-1000"
+                  style={{
+                    width: loading ? "0%" : `${percentage(counts.expiring)}%`,
+                  }}
+                />
+
+                <div
+                  className="bg-[#C7796E] transition-all duration-1000"
+                  style={{
+                    width: loading ? "0%" : `${percentage(counts.expired)}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-5">
+              {healthItems.map((item) => (
+                <div key={item.label}>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`} />
+
+                      <span className="text-xs font-medium text-[#68766B] sm:text-sm dark:text-[#D0DAD0]">
+                        {item.label}
+                      </span>
+                    </div>
+
+                    <span className={`text-sm font-extrabold ${item.textColor}`}>
+                      {loading ? "—" : item.value}
+                    </span>
+                  </div>
+
+                  <div className="h-2 overflow-hidden rounded-full bg-[#EDF1EA] dark:bg-[#435348]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-1000 ${item.color}`}
+                      style={{
+                        width: loading ? "0%" : `${percentage(item.value)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* QUICK ACTIONS */}
+        <div className="min-w-0 rounded-2xl border border-[#E2E8DE] bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6 md:p-7 dark:border-[#435348] dark:bg-[#2D3931]">
+
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#789681] sm:text-xs dark:text-[#A8C5AC]">
+            Get Things Done
+          </p>
+
+          <h2 className="mt-2 text-lg font-extrabold text-[#26352D] sm:text-xl dark:text-[#E8EEE8]">
+            Quick Actions
+          </h2>
+
+          <p className="mt-2 text-xs leading-6 text-[#68766B] sm:text-sm dark:text-[#B5C1B6]">
+            Manage your purchase records with just a few clicks.
+          </p>
+
+          <div className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:mt-7 sm:gap-4">
+
             <Link
-              href="/dashboard"
-              className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-1.5 py-3 text-center text-[11px] font-bold text-white shadow-lg shadow-blue-500/20 transition hover:brightness-110 sm:text-xs lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:py-3.5 lg:text-sm lg:text-left"
+              href="/dashboard/add-product"
+              className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-[#F3F6F0] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#A8BFA9] hover:shadow-lg hover:shadow-[#607D68]/10 sm:p-5 dark:border-[#506052] dark:bg-[#35443A] dark:hover:border-[#789681]"
             >
-              <span className="text-lg sm:text-xl lg:text-base">▦</span>
-              <span>Dashboard</span>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#607D68] text-xl text-white shadow-lg shadow-[#607D68]/20 transition group-hover:scale-110 dark:bg-[#91AE96] dark:text-[#202923]">
+                ＋
+              </div>
+
+              <h3 className="mt-4 font-extrabold text-[#34463A] dark:text-[#E8EEE8]">
+                Add Product
+              </h3>
+
+              <p className="mt-2 text-xs leading-5 text-[#68766B] dark:text-[#B5C1B6]">
+                Save a new purchase and its warranty details.
+              </p>
+
+              <p className="mt-3 text-sm font-bold text-[#607D68] dark:text-[#A8C5AC]">
+                Add Now →
+              </p>
             </Link>
 
             <Link
               href="/dashboard/products"
-              className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 text-center text-[11px] font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-blue-400 sm:text-xs lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:py-3.5 lg:text-sm lg:text-left"
+              className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-[#F3F6F0] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#A8BFA9] hover:shadow-lg hover:shadow-[#607D68]/10 sm:p-5 dark:border-[#506052] dark:bg-[#35443A] dark:hover:border-[#789681]"
             >
-              <span className="text-lg sm:text-xl lg:text-base">📦</span>
-              <span>My Products</span>
-            </Link>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#789681] text-xl text-white shadow-lg shadow-[#607D68]/20 transition group-hover:scale-110 dark:bg-[#607D68]">
+                <StatIcon type="products" />
+              </div>
 
-            <Link
-              href="/dashboard/add-product"
-              className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 text-center text-[11px] font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-blue-400 sm:text-xs lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:py-3.5 lg:text-sm lg:text-left"
-            >
-              <span className="text-lg sm:text-xl lg:text-base">＋</span>
-              <span>Add Product</span>
-            </Link>
+              <h3 className="mt-4 font-extrabold text-[#34463A] dark:text-[#E8EEE8]">
+                View Products
+              </h3>
 
-            <Link
-              href="/dashboard/pricing"
-              className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 text-center text-[11px] font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-blue-400 sm:text-xs lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:py-3.5 lg:text-sm lg:text-left"
-            >
-              <span className="text-lg sm:text-xl lg:text-base">💎</span>
-              <span>Pricing Plans</span>
-            </Link>
-          </nav>
+              <p className="mt-2 text-xs leading-5 text-[#68766B] dark:text-[#B5C1B6]">
+                Browse, edit and manage your saved products.
+              </p>
 
-          <div className="mt-8 hidden rounded-2xl bg-gradient-to-br from-blue-600 to-violet-700 p-5 text-white lg:block">
-            <div className="text-2xl">🛡️</div>
-            <h3 className="mt-3 font-bold">Your Pocket, Protected.</h3>
-            <p className="mt-2 text-xs leading-6 text-blue-100">
-              Keep your purchase information organized and accessible.
-            </p>
-            <Link
-              href="/dashboard/add-product"
-              className="mt-4 inline-flex rounded-lg bg-white/15 px-3 py-2 text-xs font-bold transition hover:bg-white/25"
-            >
-              Add a Product →
+              <p className="mt-3 text-sm font-bold text-[#607D68] dark:text-[#A8C5AC]">
+                Explore →
+              </p>
             </Link>
           </div>
-        </aside>
 
-        {/* MAIN CONTENT */}
-        <section className="min-w-0">
-          {/* WELCOME BANNER */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#155eef] via-[#4056d9] to-[#7044c8] p-5 text-white shadow-xl shadow-blue-900/15 sm:rounded-3xl sm:p-7 md:p-9">
-            <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-28 right-1/3 h-64 w-64 rounded-full bg-violet-300/20 blur-3xl" />
+          <div className="mt-4 rounded-2xl bg-[#F3F6F0] p-3 sm:mt-5 sm:p-4 dark:bg-[#35443A]">
+            <div className="flex items-start gap-3">
+              <span className="shrink-0 text-[#607D68] dark:text-[#A8C5AC]">
+                <StatIcon type="active" />
+              </span>
 
-            <div className="relative flex flex-col justify-between gap-5 sm:gap-7 sm:flex-row sm:items-center">
               <div className="min-w-0">
-                <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-blue-50 sm:text-xs">
-                  YOUR PERSONAL WORKSPACE
-                </span>
-
-                <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:mt-5 sm:text-3xl md:text-4xl">
-                  Welcome to Your Dashboard
-                </h1>
-
-                <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100 sm:leading-7 md:text-base">
-                  Everything about your purchases, receipts and warranties,
-                  all organized in one place.
-                </p>
-              </div>
-
-              <Link
-                href="/dashboard/add-product"
-                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-extrabold text-blue-700 shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-blue-50 sm:w-fit"
-              >
-                ＋ Add Product
-              </Link>
-            </div>
-
-            <div className="relative mt-6 flex flex-wrap gap-x-5 gap-y-3 border-t border-white/20 pt-5 text-xs text-blue-100 sm:mt-8 sm:gap-6 sm:text-sm">
-              <span>📁 Digital Receipt Vault</span>
-              <span>🛡️ Warranty Tracking</span>
-              <span>⏰ Expiry Monitoring</span>
-            </div>
-          </div>
-
-          {/* ERROR MESSAGE */}
-          {error && (
-            <div className="mt-5 break-words rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
-              {error}
-            </div>
-          )}
-
-          {/* STATISTICS HEADING */}
-          <div className="mt-7 flex flex-wrap items-end justify-between gap-2 sm:mt-8">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
-                Overview
-              </p>
-              <h2 className="mt-1 text-xl font-extrabold sm:text-2xl">
-                Your Statistics
-              </h2>
-            </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
-              Live account data
-            </span>
-          </div>
-
-          {/* STATISTICS CARDS */}
-          <div className="mt-5 grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            {statCards.map((stat) => (
-              <div
-                key={stat.label}
-                className="dashboard-card group min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/5 sm:p-5 dark:border-white/10 dark:bg-[#10182b] dark:hover:shadow-black/20"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl sm:h-12 sm:w-12 sm:rounded-2xl sm:text-2xl ${
-                      stat.color === "blue"
-                        ? "bg-blue-100 dark:bg-blue-500/15"
-                        : stat.color === "green"
-                          ? "bg-emerald-100 dark:bg-emerald-500/15"
-                          : stat.color === "amber"
-                            ? "bg-amber-100 dark:bg-amber-500/15"
-                            : "bg-red-100 dark:bg-red-500/15"
-                    }`}
-                  >
-                    {stat.icon}
-                  </div>
-                  <span className="text-[10px] font-semibold text-slate-400 sm:text-xs">
-                    {loading ? "..." : "LIVE"}
-                  </span>
-                </div>
-
-                <p className="mt-4 break-words text-xs font-medium text-slate-500 dark:text-slate-400 sm:mt-5 sm:text-sm">
-                  {stat.label}
+                <p className="text-sm font-bold text-[#34463A] dark:text-[#E8EEE8]">
+                  Stay Organized
                 </p>
 
-                <h3 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  {loading ? "—" : stat.value}
-                </h3>
-
-                <p className="mt-1 min-h-8 text-[11px] leading-5 text-slate-400 sm:text-xs">
-                  {stat.description}
+                <p className="mt-1 text-xs leading-5 text-[#68766B] dark:text-[#B5C1B6]">
+                  Keep your purchase receipts safe and your warranty
+                  information up to date.
                 </p>
-
-                <div
-                  className={`mt-3 h-1.5 overflow-hidden rounded-full ${
-                    stat.color === "blue"
-                      ? "bg-blue-100 dark:bg-blue-500/10"
-                      : stat.color === "green"
-                        ? "bg-emerald-100 dark:bg-emerald-500/10"
-                        : stat.color === "amber"
-                          ? "bg-amber-100 dark:bg-amber-500/10"
-                          : "bg-red-100 dark:bg-red-500/10"
-                  }`}
-                >
-                  <div
-                    className={`h-full rounded-full transition-all duration-1000 ${
-                      stat.color === "blue"
-                        ? "bg-blue-500"
-                        : stat.color === "green"
-                          ? "bg-emerald-500"
-                          : stat.color === "amber"
-                            ? "bg-amber-500"
-                            : "bg-red-500"
-                    }`}
-                    style={{
-                      width: loading ? "0%" : `${percentage(stat.value)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* LOWER DASHBOARD PANELS */}
-          <div className="mt-6 grid min-w-0 gap-5 sm:mt-8 sm:gap-6 xl:grid-cols-2">
-            {/* WARRANTY HEALTH */}
-            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6 md:p-7 dark:border-white/10 dark:bg-[#10182b]">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-blue-600 sm:text-xs dark:text-blue-400">
-                    Protection Report
-                  </p>
-                  <h2 className="mt-2 text-lg font-extrabold sm:text-xl">
-                    Warranty Health
-                  </h2>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl sm:h-11 sm:w-11 dark:bg-blue-500/10">
-                  📊
-                </div>
-              </div>
-
-              <div className="mt-6 sm:mt-7">
-                <div className="flex flex-wrap items-end justify-between gap-2">
-                  <div>
-                    <p className="text-3xl font-extrabold sm:text-4xl">
-                      {loading ? "—" : `${percentage(counts.active)}%`}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                      Active warranty share
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-slate-400 sm:text-xs">
-                    {loading ? "—" : counts.total} total products
-                  </span>
-                </div>
-
-                <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                  <div className="flex h-full">
-                    <div
-                      className="bg-emerald-500 transition-all duration-1000"
-                      style={{ width: loading ? "0%" : `${percentage(counts.active)}%` }}
-                    />
-                    <div
-                      className="bg-amber-500 transition-all duration-1000"
-                      style={{ width: loading ? "0%" : `${percentage(counts.expiring)}%` }}
-                    />
-                    <div
-                      className="bg-red-500 transition-all duration-1000"
-                      style={{ width: loading ? "0%" : `${percentage(counts.expired)}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-6 space-y-5">
-                  {healthItems.map((item) => (
-                    <div key={item.label}>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`} />
-                          <span className="text-xs font-medium text-slate-600 sm:text-sm dark:text-slate-300">
-                            {item.label}
-                          </span>
-                        </div>
-                        <span className={`text-sm font-extrabold ${item.textColor}`}>
-                          {loading ? "—" : item.value}
-                        </span>
-                      </div>
-
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                        <div
-                          className={`h-full rounded-full transition-all duration-1000 ${item.color}`}
-                          style={{
-                            width: loading ? "0%" : `${percentage(item.value)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* QUICK ACTIONS */}
-            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6 md:p-7 dark:border-white/10 dark:bg-[#10182b]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-violet-600 sm:text-xs dark:text-violet-400">
-                Get Things Done
-              </p>
-              <h2 className="mt-2 text-lg font-extrabold sm:text-xl">
-                Quick Actions
-              </h2>
-              <p className="mt-2 text-xs leading-6 text-slate-500 sm:text-sm dark:text-slate-400">
-                Manage your purchase records with just a few clicks.
-              </p>
-
-              <div className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:mt-7 sm:gap-4">
-                <Link
-                  href="/dashboard/add-product"
-                  className="group min-w-0 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 transition duration-300 hover:-translate-y-1 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-500/10 sm:p-5 dark:border-blue-500/20 dark:bg-blue-500/5"
-                >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-2xl text-white shadow-lg shadow-blue-500/20 transition group-hover:scale-110">
-                    ＋
-                  </div>
-                  <h3 className="mt-4 font-extrabold">Add Product</h3>
-                  <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                    Save a new purchase and its warranty details.
-                  </p>
-                  <p className="mt-3 text-sm font-bold text-blue-600 dark:text-blue-400">
-                    Add Now →
-                  </p>
-                </Link>
-
-                <Link
-                  href="/dashboard/products"
-                  className="group min-w-0 rounded-2xl border border-violet-200 bg-violet-50/70 p-4 transition duration-300 hover:-translate-y-1 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 sm:p-5 dark:border-violet-500/20 dark:bg-violet-500/5"
-                >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-2xl text-white shadow-lg shadow-violet-500/20 transition group-hover:scale-110">
-                    📦
-                  </div>
-                  <h3 className="mt-4 font-extrabold">View Products</h3>
-                  <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                    Browse, edit and manage your saved products.
-                  </p>
-                  <p className="mt-3 text-sm font-bold text-violet-600 dark:text-violet-400">
-                    Explore →
-                  </p>
-                </Link>
-              </div>
-
-              <div className="mt-4 rounded-2xl bg-slate-50 p-3 sm:mt-5 sm:p-4 dark:bg-white/[0.04]">
-                <div className="flex items-start gap-3">
-                  <span className="text-2xl">💡</span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold">Stay organized</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                      Keep your purchase receipts safe and your warranty
-                      information up to date.
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
-
-          {/* FOOTER */}
-          <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-slate-200 py-6 text-center sm:mt-8 sm:flex-row sm:text-left dark:border-white/10">
-            <p className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
-              © 2026 ProofPocket. Your purchases, your protection.
-            </p>
-            <p className="text-[11px] text-slate-400 sm:text-xs">
-              Personal Warranty Organizer
-            </p>
-          </div>
-        </section>
+        </div>
       </div>
-    </main>
+
+      {/* FOOTER */}
+      <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-[#E2E8DE] py-6 text-center sm:mt-8 sm:flex-row sm:text-left dark:border-[#435348]">
+
+        <p className="text-[11px] text-[#68766B] sm:text-xs dark:text-[#B5C1B6]">
+          © 2026 ProofPocket. Your purchases, your protection.
+        </p>
+
+        <p className="text-[11px] text-[#89958B] sm:text-xs dark:text-[#A0ADA1]">
+          Personal Warranty Organizer
+        </p>
+      </div>
+    </section>
   );
 }

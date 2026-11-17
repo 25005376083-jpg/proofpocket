@@ -3,8 +3,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase";
+
+function ThemeIcon({ darkMode }: { darkMode: boolean }) {
+  return darkMode ? (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+    </svg>
+  ) : (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+    </svg>
+  );
+}
 
 export default function SignupPage() {
   const router = useRouter();
@@ -18,9 +31,28 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [themeLoaded, setThemeLoaded] = useState(false);
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("proofpocket-theme");
+    const isDark = savedTheme === "dark";
+
+    setDarkMode(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+    setThemeLoaded(true);
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = !darkMode;
+
+    setDarkMode(nextTheme);
+    document.documentElement.classList.toggle("dark", nextTheme);
+    localStorage.setItem("proofpocket-theme", nextTheme ? "dark" : "light");
+  }
 
   const inputClass =
-    "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition-all duration-300 focus:-translate-y-0.5 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-950";
+    "w-full rounded-xl border border-[#D5DED4] bg-[#FAFBF7] px-4 py-3.5 text-[#26352D] placeholder:text-[#929D93] outline-none transition-all duration-300 focus:border-[#789681] focus:ring-2 focus:ring-[#789681]/20 dark:border-[#506052] dark:bg-[#26332A] dark:text-[#E8EEE8] dark:placeholder:text-[#9EADA0] dark:focus:border-[#91AE96] dark:focus:ring-[#91AE96]/20";
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -73,47 +105,59 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 px-5 py-12 dark:from-slate-950 dark:via-slate-900 dark:to-blue-950">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F5F5EF] px-4 py-10 text-[#26352D] transition-colors duration-300 dark:bg-[#202923] dark:text-[#E8EEE8]">
 
-      {/* Animated Background */}
-      <div className="animate-login-bg pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-blue-400/20 blur-3xl" />
-      <div className="animate-login-bg pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-400/10 blur-3xl" />
+      {/* BACKGROUND DECORATION */}
+      <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-[#A9BEA8]/25 blur-[110px] dark:bg-[#789681]/10" />
+      <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#D5C9A8]/25 blur-[120px] dark:bg-[#A9BEA8]/10" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A9BEA8]/10 blur-3xl dark:bg-[#789681]/10" />
 
-      {/* Signup Card */}
-      <div className="animate-login-card relative z-10 w-full max-w-md rounded-3xl border border-white/70 bg-white/90 p-7 shadow-2xl shadow-blue-900/10 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/90 dark:shadow-black/30 sm:p-10">
+      {/* THEME TOGGLE */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label="Toggle light and dark mode"
+        title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        className="absolute right-5 top-5 z-20 flex h-11 w-11 items-center justify-center rounded-xl border border-[#DDE5DA] bg-[#EDF1E9] text-[#607D68] shadow-sm transition hover:bg-[#E1E9DF] dark:border-[#506052] dark:bg-[#354239] dark:text-[#D8C58D] dark:hover:bg-[#405044]"
+      >
+        {!themeLoaded ? <ThemeIcon darkMode={false} /> : <ThemeIcon darkMode={darkMode} />}
+      </button>
 
-        {/* Logo */}
+      {/* SIGNUP CARD */}
+      <div className="relative z-10 w-full max-w-md rounded-[2rem] border border-[#E1E7DE] bg-white/95 p-6 shadow-2xl shadow-[#26352D]/10 backdrop-blur-xl transition-colors duration-300 sm:p-10 dark:border-[#435348] dark:bg-[#2D3931]/95 dark:shadow-black/20">
+
+        {/* LOGO */}
         <Link
           href="/"
-          className="inline-block text-2xl font-extrabold tracking-tight text-blue-700 transition-transform duration-300 hover:scale-105 dark:text-blue-400"
+          className="inline-block text-2xl font-extrabold tracking-tight text-[#40594A] transition-transform duration-300 hover:scale-[1.02] dark:text-[#E8EEE8]"
         >
-          ProofPocket<span className="text-indigo-500">.</span>
+          Proof<span className="text-[#789681] dark:text-[#A8C5AC]">Pocket</span>.
         </Link>
 
-        {/* Heading */}
+        {/* HEADING */}
         <div className="mt-7">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#607D68] dark:text-[#A8C5AC]">
             Get Started Today
           </p>
 
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[#26352D] dark:text-[#E8EEE8]">
             Create Your Account
           </h1>
 
-          <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-300">
+          <p className="mt-3 text-sm leading-6 text-[#718075] dark:text-[#B5C1B6]">
             Start organizing your receipts and protecting your warranties.
           </p>
         </div>
 
-        {/* Form */}
+        {/* FORM */}
         <form onSubmit={handleSignup} className="mt-8 space-y-5">
 
-          {/* Full Name */}
+          {/* FULL NAME */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <label className="mb-2 block text-sm font-semibold text-[#40594A] dark:text-[#D5E1D6]">
               Full Name
             </label>
+
             <input
               type="text"
               value={fullName}
@@ -125,11 +169,12 @@ export default function SignupPage() {
             />
           </div>
 
-          {/* Email */}
+          {/* EMAIL */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <label className="mb-2 block text-sm font-semibold text-[#40594A] dark:text-[#D5E1D6]">
               Email Address
             </label>
+
             <input
               type="email"
               value={email}
@@ -141,9 +186,9 @@ export default function SignupPage() {
             />
           </div>
 
-          {/* Password */}
+          {/* PASSWORD */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <label className="mb-2 block text-sm font-semibold text-[#40594A] dark:text-[#D5E1D6]">
               Password
             </label>
 
@@ -161,16 +206,16 @@ export default function SignupPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-700 transition-colors hover:text-indigo-600 dark:text-blue-400"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#607D68] transition-colors hover:text-[#40594A] dark:text-[#A8C5AC] dark:hover:text-white"
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
           </div>
 
-          {/* Confirm Password */}
+          {/* CONFIRM PASSWORD */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <label className="mb-2 block text-sm font-semibold text-[#40594A] dark:text-[#D5E1D6]">
               Confirm Password
             </label>
 
@@ -190,55 +235,59 @@ export default function SignupPage() {
                 onClick={() =>
                   setShowConfirmPassword(!showConfirmPassword)
                 }
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-700 transition-colors hover:text-indigo-600 dark:text-blue-400"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#607D68] transition-colors hover:text-[#40594A] dark:text-[#A8C5AC] dark:hover:text-white"
               >
                 {showConfirmPassword ? "Hide" : "Show"}
               </button>
             </div>
           </div>
 
-          {/* Error */}
+          {/* ERROR */}
           {error && (
-            <p className="animate-login-card rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+            >
               {error}
             </p>
           )}
 
-          {/* Success */}
+          {/* SUCCESS MESSAGE */}
           {message && (
-            <p className="animate-login-card rounded-xl border border-green-200 bg-green-50 p-3 text-sm leading-6 text-green-700 dark:border-green-900 dark:bg-green-950/50 dark:text-green-300">
+            <p
+              role="status"
+              className="rounded-xl border border-[#C9DDC9] bg-[#EDF5EA] p-3 text-sm leading-6 text-[#405F46] dark:border-[#506B55] dark:bg-[#304637] dark:text-[#C6E2C9]"
+            >
               {message}
             </p>
           )}
 
-          {/* Submit */}
+          {/* SUBMIT */}
           <button
             type="submit"
             disabled={loading}
-            className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-blue-700 to-indigo-600 py-3.5 font-bold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-600/30 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-xl bg-[#607D68] py-3.5 font-bold text-white shadow-lg shadow-[#607D68]/15 transition duration-300 hover:-translate-y-0.5 hover:bg-[#506D59] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
           >
-            <span className="relative z-10">
-              {loading ? "Creating Account..." : "Create Account"}
-            </span>
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 
-        {/* Sign In */}
-        <p className="mt-7 text-center text-sm text-slate-600 dark:text-slate-300">
+        {/* SIGN IN */}
+        <p className="mt-7 text-center text-sm text-[#718075] dark:text-[#B5C1B6]">
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-bold text-blue-700 transition-colors hover:text-indigo-600 hover:underline dark:text-blue-400"
+            className="font-bold text-[#607D68] transition-colors hover:underline dark:text-[#A8C5AC]"
           >
             Sign In
           </Link>
         </p>
 
-        {/* Back Home */}
-        <div className="mt-7 border-t border-slate-200 pt-6 text-center dark:border-slate-700">
+        {/* BACK HOME */}
+        <div className="mt-7 border-t border-[#E1E7DE] pt-6 text-center dark:border-[#506052]">
           <Link
             href="/"
-            className="text-sm font-medium text-slate-500 transition-colors hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-400"
+            className="text-sm font-medium text-[#78867B] transition-colors hover:text-[#607D68] dark:text-[#B5C1B6] dark:hover:text-[#A8C5AC]"
           >
             ← Back to Home
           </Link>
