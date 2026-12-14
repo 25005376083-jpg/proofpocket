@@ -178,11 +178,27 @@ export default function Home() {
             </Link>
 
             <Link
-              href="/signup"
-              className="rounded-xl bg-[#607D68] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#607D68]/15 transition duration-300 hover:-translate-y-1 hover:bg-[#506D59] dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
-            >
-              Get Started <span className="ml-1">→</span>
-            </Link>
+  href="/signup"
+  className="group inline-flex items-center gap-2 rounded-xl bg-[#607D68] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#607D68]/15 transition duration-300 hover:-translate-y-1 hover:bg-[#506D59] dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
+>
+  Get Started
+
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="transition-transform duration-200 group-hover:translate-x-1"
+    aria-hidden="true"
+  >
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  </svg>
+</Link>
           </div>
         </div>
       </nav>

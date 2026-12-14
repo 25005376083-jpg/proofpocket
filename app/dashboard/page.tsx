@@ -102,10 +102,17 @@ export default function DashboardPage() {
       let expired = 0;
 
       for (const product of data ?? []) {
-        const expiry = new Date(`${product.warranty_expiry}T00:00:00`);
+        if (!product.warranty_expiry) {
+          continue;
+        }
+
+        const expiry = new Date(
+          `${product.warranty_expiry}T00:00:00`
+        );
 
         const daysLeft = Math.ceil(
-          (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+          (expiry.getTime() - today.getTime()) /
+            (1000 * 60 * 60 * 24)
         );
 
         if (daysLeft < 0) expired++;
@@ -127,7 +134,9 @@ export default function DashboardPage() {
   }, []);
 
   const percentage = (value: number) =>
-    counts.total > 0 ? Math.round((value / counts.total) * 100) : 0;
+    counts.total > 0
+      ? Math.round((value / counts.total) * 100)
+      : 0;
 
   const statCards = [
     {
@@ -172,27 +181,6 @@ export default function DashboardPage() {
     },
   ];
 
-  const healthItems = [
-    {
-      label: "Active Warranties",
-      value: counts.active,
-      color: "bg-[#6F9A75]",
-      textColor: "text-[#607D68] dark:text-[#A8C5AC]",
-    },
-    {
-      label: "Expiring Soon",
-      value: counts.expiring,
-      color: "bg-[#C49A50]",
-      textColor: "text-[#A47A35] dark:text-[#E7C88D]",
-    },
-    {
-      label: "Expired Warranties",
-      value: counts.expired,
-      color: "bg-[#C7796E]",
-      textColor: "text-[#B45D52] dark:text-[#E6A49B]",
-    },
-  ];
-
   return (
     <section className="min-w-0">
 
@@ -204,7 +192,6 @@ export default function DashboardPage() {
 
         <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center sm:gap-7">
           <div className="min-w-0">
-
             <span className="inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[#F0F5ED] sm:text-xs">
               YOUR PERSONAL WORKSPACE
             </span>
@@ -235,7 +222,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* ERROR MESSAGE */}
+      {/* ERROR */}
       {error && (
         <div
           role="alert"
@@ -264,14 +251,12 @@ export default function DashboardPage() {
 
       {/* STATISTICS CARDS */}
       <div className="mt-5 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-
         {statCards.map((stat) => (
           <div
             key={stat.label}
             className="group min-w-0 rounded-2xl border border-[#E2E8DE] bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#344B38]/5 sm:p-5 dark:border-[#435348] dark:bg-[#2D3931] dark:hover:shadow-black/20"
           >
             <div className="flex items-center justify-between gap-2">
-
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl ${stat.iconClass}`}
               >
@@ -330,7 +315,6 @@ export default function DashboardPage() {
           </div>
 
           <div className="mt-6 sm:mt-7">
-
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <p className="text-3xl font-extrabold text-[#26352D] sm:text-4xl dark:text-[#E8EEE8]">
@@ -347,59 +331,68 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="mt-5 h-3 overflow-hidden rounded-full bg-[#E9EFE6] dark:bg-[#435348]">
-              <div className="flex h-full">
-                <div
-                  className="bg-[#6F9A75] transition-all duration-1000"
-                  style={{
-                    width: loading ? "0%" : `${percentage(counts.active)}%`,
-                  }}
-                />
+            {/* SINGLE STACKED GRAPH */}
+            <div className="mt-5 flex h-4 w-full overflow-hidden rounded-full bg-[#E9EFE6] dark:bg-[#435348]">
+              {!loading && counts.total > 0 && (
+                <>
+                  <div
+                    className="bg-[#6F9A75] transition-all duration-1000"
+                    style={{
+                      width: `${(counts.active / counts.total) * 100}%`,
+                    }}
+                    title={`Active: ${counts.active}`}
+                  />
 
-                <div
-                  className="bg-[#C49A50] transition-all duration-1000"
-                  style={{
-                    width: loading ? "0%" : `${percentage(counts.expiring)}%`,
-                  }}
-                />
+                  <div
+                    className="bg-[#C49A50] transition-all duration-1000"
+                    style={{
+                      width: `${(counts.expiring / counts.total) * 100}%`,
+                    }}
+                    title={`Expiring Soon: ${counts.expiring}`}
+                  />
 
-                <div
-                  className="bg-[#C7796E] transition-all duration-1000"
-                  style={{
-                    width: loading ? "0%" : `${percentage(counts.expired)}%`,
-                  }}
-                />
-              </div>
+                  <div
+                    className="bg-[#C7796E] transition-all duration-1000"
+                    style={{
+                      width: `${(counts.expired / counts.total) * 100}%`,
+                    }}
+                    title={`Expired: ${counts.expired}`}
+                  />
+                </>
+              )}
             </div>
 
-            <div className="mt-6 space-y-5">
-              {healthItems.map((item) => (
-                <div key={item.label}>
-                  <div className="mb-2 flex items-center justify-between gap-2">
+            {/* GRAPH LEGEND */}
+            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3">
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-[#6F9A75]" />
+                <span className="text-xs text-[#68766B] dark:text-[#D0DAD0]">
+                  Active
+                </span>
+                <span className="text-xs font-bold text-[#607D68] dark:text-[#A8C5AC]">
+                  {loading ? "—" : counts.active}
+                </span>
+              </div>
 
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`} />
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-[#C49A50]" />
+                <span className="text-xs text-[#68766B] dark:text-[#D0DAD0]">
+                  Expiring Soon
+                </span>
+                <span className="text-xs font-bold text-[#A47A35] dark:text-[#E7C88D]">
+                  {loading ? "—" : counts.expiring}
+                </span>
+              </div>
 
-                      <span className="text-xs font-medium text-[#68766B] sm:text-sm dark:text-[#D0DAD0]">
-                        {item.label}
-                      </span>
-                    </div>
-
-                    <span className={`text-sm font-extrabold ${item.textColor}`}>
-                      {loading ? "—" : item.value}
-                    </span>
-                  </div>
-
-                  <div className="h-2 overflow-hidden rounded-full bg-[#EDF1EA] dark:bg-[#435348]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-1000 ${item.color}`}
-                      style={{
-                        width: loading ? "0%" : `${percentage(item.value)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-[#C7796E]" />
+                <span className="text-xs text-[#68766B] dark:text-[#D0DAD0]">
+                  Expired
+                </span>
+                <span className="text-xs font-bold text-[#B45D52] dark:text-[#E6A49B]">
+                  {loading ? "—" : counts.expired}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -487,7 +480,6 @@ export default function DashboardPage() {
 
       {/* FOOTER */}
       <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-[#E2E8DE] py-6 text-center sm:mt-8 sm:flex-row sm:text-left dark:border-[#435348]">
-
         <p className="text-[11px] text-[#68766B] sm:text-xs dark:text-[#B5C1B6]">
           © 2026 ProofPocket. Your purchases, your protection.
         </p>

@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { createClient } from "../lib/supabase";
 
 function ThemeIcon({ dark }: { dark: boolean }) {
@@ -58,6 +59,7 @@ export default function ForgotPasswordPage() {
 
     setDark(nextTheme);
     document.documentElement.classList.toggle("dark", nextTheme);
+
     localStorage.setItem(
       "proofpocket-theme",
       nextTheme ? "dark" : "light"
@@ -67,8 +69,9 @@ export default function ForgotPasswordPage() {
   const inputClass =
     "w-full rounded-xl border border-[#D5DED4] bg-white px-4 py-3 text-[#26352D] placeholder:text-[#89958B] outline-none transition focus:border-[#789681] focus:ring-2 focus:ring-[#E5EDE4] dark:border-[#506052] dark:bg-[#202C24] dark:text-[#E8EEE8] dark:placeholder:text-[#A0ADA1] dark:focus:border-[#91AE96] dark:focus:ring-[#435348]";
 
-  async function handleReset(e: React.FormEvent<HTMLFormElement>) {
+  async function handleReset(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     setError("");
     setSuccess(false);
     setLoading(true);
@@ -100,6 +103,7 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#F5F5EF] px-4 py-10 transition-colors duration-300 dark:bg-[#202923]">
       <div className="relative w-full max-w-md rounded-3xl border border-[#E2E8DE] bg-white p-6 shadow-xl shadow-[#344B38]/10 sm:p-10 dark:border-[#435348] dark:bg-[#2D3931] dark:shadow-black/20">
 
+        {/* Theme Toggle */}
         <button
           type="button"
           onClick={toggleTheme}
@@ -109,6 +113,7 @@ export default function ForgotPasswordPage() {
           <ThemeIcon dark={dark} />
         </button>
 
+        {/* Logo */}
         <Link
           href="/"
           className="text-2xl font-extrabold tracking-tight text-[#607D68] dark:text-[#A8C5AC]"
@@ -116,6 +121,7 @@ export default function ForgotPasswordPage() {
           ProofPocket<span className="text-[#26352D] dark:text-[#E8EEE8]">.</span>
         </Link>
 
+        {/* Heading */}
         <div className="mt-9">
           <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E9EFE6] text-[#607D68] dark:bg-[#435348] dark:text-[#B8CFB9]">
             <svg
@@ -149,6 +155,7 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
+        {/* Reset Form */}
         <form onSubmit={handleReset} className="mt-8 space-y-5">
           <div>
             <label className="mb-2 block text-sm font-semibold text-[#34463A] dark:text-[#DCE6DC]">
@@ -166,6 +173,7 @@ export default function ForgotPasswordPage() {
             />
           </div>
 
+          {/* Error Message */}
           {error && (
             <p
               role="alert"
@@ -175,6 +183,7 @@ export default function ForgotPasswordPage() {
             </p>
           )}
 
+          {/* Success Message */}
           {success && (
             <p
               role="status"
@@ -185,21 +194,38 @@ export default function ForgotPasswordPage() {
             </p>
           )}
 
+          {/* Reset Button */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#607D68] py-3.5 font-bold text-white shadow-lg shadow-[#607D68]/20 transition hover:-translate-y-0.5 hover:bg-[#506D58] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#789681] dark:text-[#17241A] dark:hover:bg-[#91AE96]"
+            className="w-full rounded-xl bg-[#607D68] py-3.5 font-extrabold text-white shadow-lg shadow-[#607D68]/20 transition hover:-translate-y-0.5 hover:bg-[#506D58] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#789681] dark:text-[#17241A] dark:hover:bg-[#91AE96]"
           >
             {loading ? "Sending Link..." : "Send Reset Link"}
           </button>
         </form>
 
+        {/* Back to Home */}
         <div className="mt-7 text-center">
           <Link
-            href="/login"
-            className="text-sm font-bold text-[#607D68] hover:underline dark:text-[#A8C5AC]"
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-bold text-[#607D68] transition hover:gap-3 hover:underline dark:text-[#A8C5AC]"
           >
-            ← Back to Login
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
+
+            Back to Home
           </Link>
         </div>
       </div>

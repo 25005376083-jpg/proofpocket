@@ -19,6 +19,26 @@ function ThemeIcon({ darkMode }: { darkMode: boolean }) {
   );
 }
 
+function ArrowLeftIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="transition-transform duration-200 group-hover:-translate-x-1"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -52,6 +72,9 @@ export default function LoginPage() {
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (loading) return;
+
     setError("");
     setLoading(true);
 
@@ -82,6 +105,7 @@ export default function LoginPage() {
 
       {/* BACKGROUND DECORATION */}
       <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-[#A9BEA8]/25 blur-[110px] dark:bg-[#789681]/10" />
+
       <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-[#D5C9A8]/25 blur-[120px] dark:bg-[#A9BEA8]/10" />
 
       {/* THEME TOGGLE */}
@@ -147,7 +171,7 @@ export default function LoginPage() {
 
               <Link
                 href="/forgot-password"
-                className="text-xs font-semibold text-[#607D68] transition hover:text-[#40594A] hover:underline dark:text-[#A8C5AC] dark:hover:text-white sm:text-sm"
+                className="text-xs font-extrabold text-[#607D68] transition hover:text-[#40594A] hover:underline dark:text-[#A8C5AC] dark:hover:text-white sm:text-sm"
               >
                 Forgot Password?
               </Link>
@@ -184,11 +208,11 @@ export default function LoginPage() {
             </p>
           )}
 
-          {/* SUBMIT BUTTON */}
+          {/* SIGN IN BUTTON */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#607D68] py-3.5 font-bold text-white shadow-lg shadow-[#607D68]/15 transition duration-300 hover:-translate-y-0.5 hover:bg-[#506D59] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#91AE96] dark:text-[#202923] dark:hover:bg-[#A8C5AC]"
+            className="w-full rounded-xl bg-[#789681] py-3.5 font-extrabold text-[#202923] shadow-lg shadow-[#607D68]/25 transition duration-300 hover:-translate-y-0.5 hover:bg-[#91AE96] hover:shadow-xl hover:shadow-[#607D68]/30 focus:outline-none focus:ring-4 focus:ring-[#91AE96]/30 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 dark:bg-[#A8C5AC] dark:text-[#202923] dark:hover:bg-[#BCD2BF]"
           >
             {loading ? "Signing In..." : "Sign In"}
           </button>
@@ -199,7 +223,7 @@ export default function LoginPage() {
           Don't have an account?{" "}
           <Link
             href="/signup"
-            className="font-bold text-[#607D68] hover:underline dark:text-[#A8C5AC]"
+            className="font-extrabold text-[#526F5A] transition hover:underline dark:text-[#A8C5AC]"
           >
             Create Account
           </Link>
@@ -209,9 +233,10 @@ export default function LoginPage() {
         <div className="mt-8 border-t border-[#E1E7DE] pt-6 text-center dark:border-[#506052]">
           <Link
             href="/"
-            className="text-sm font-medium text-[#78867B] transition hover:text-[#607D68] dark:text-[#B5C1B6] dark:hover:text-[#A8C5AC]"
+            className="group inline-flex items-center justify-center gap-2 text-sm font-bold text-[#78867B] transition hover:text-[#607D68] dark:text-[#B5C1B6] dark:hover:text-[#A8C5AC]"
           >
-            ← Back to Home
+            <ArrowLeftIcon />
+            Back to Home
           </Link>
         </div>
       </div>
